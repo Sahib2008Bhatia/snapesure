@@ -1,0 +1,9 @@
+# PyTorch with CUDA is installed separately (see run.bat)
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+numpy
+pillow
+segment-anything
+pillow-heif

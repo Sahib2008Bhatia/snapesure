@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snapesure</title>
+<link rel="icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <label id="drop" for="file">
+    <img src="logo.jpg" alt="">
+    <span class="big">Drop a photo, <em>get the numbers</em></span>
+    <span>Paste it, drag it in, or click to choose. I'll find the shapes; you just hover.</span>
+  </label>
+
+  <nav id="toolbar" hidden>
+    <button data-t="select"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg><span>Select</span><kbd>V</kbd></button>
+    <button data-t="line"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M4 16v4h4M20 8V4h-4"/></svg><span>Line</span><kbd>L</kbd></button>
+    <button data-t="point"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg><span>Pick object</span><kbd>P</kbd></button>
+    <button data-t="circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12h8"/></svg><span>Circle</span><kbd>C</kbd></button>
+    <button data-t="box"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.5"/><path d="M9 12h6M12 9v6"/></svg><span>Re-detect area</span><kbd>B</kbd></button>
+    <button data-t="rect"><svg viewBox="0 0 24 24"><path d="M5 7l13-2 1 12-14 2z"/><circle cx="5" cy="7" r="1.6" fill="currentColor"/><circle cx="18" cy="5" r="1.6" fill="currentColor"/><circle cx="19" cy="17" r="1.6" fill="currentColor"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/></svg><span>Rectangle ref</span><kbd>R</kbd></button>
+    <button data-t="level"><svg viewBox="0 0 24 24"><path d="M3 15l18-6" stroke-dasharray="2 2.5"/><path d="M3 18h18"/><path d="M17 4a8 8 0 0 1 3 6" /><path d="M20 10l.5-3M20 10l-3-.5"/></svg><span>Straighten</span><kbd>H</kbd></button>
+    <button data-t="crop"><svg viewBox="0 0 24 24"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg><span>Crop</span><kbd>X</kbd></button>
+    <hr>
+    <button id="realBtn" title="Show the photo at real size: 1 mm on screen = 1 mm in real life"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg><span>Real size</span><kbd>1</kbd></button>
+  </nav>
+  <div id="realBar" hidden><div></div><span>1 cm, real size</span></div>
+  <div id="hintbar" hidden></div>
+  <div id="busy" hidden>Detecting shapes…</div>
+  <div id="toast" hidden></div>
+  <div id="tip" hidden></div>
+</main>
+
+<aside>
+  <header>
+    <img id="logo" src="logo.jpg" alt="Logo">
+    <div>
+      <h1><span>Snapesure</span></h1>
+      <p id="status" class="muted">Warming up…</p>
+    </div>
+  </header>
+  <p id="demoBar" hidden></p>
+  <p id="msg" hidden></p>
+
+  <section>
+    <h2><b>1</b> Photo</h2>
+    <input type="file" id="file" accept="image/*,.heic,.heif" hidden>
+    <div class="row">
+      <button id="choose" class="primary">Choose photo</button>
+      <button id="rerun" disabled>Re-detect</button>
+    </div>
+    <p class="muted small" id="samples">No photo handy? Try
+      <a href="#" data-s="topdown.jpg">top-down</a> ·
+      <a href="#" data-s="angled.jpg">angled</a> ·
+      <a href="#" data-s="tilted.jpg">tilted</a> ·
+      <a href="#" data-s="drawing.png">drawing</a></p>
+    <details>
+      <summary>Detection settings</summary>
+      <div class="row">
+        <label>Detector
+          <select id="mode">
+            <option value="auto">Auto</option>
+            <option value="photo">Photo (AI)</option>
+            <option value="drawing">Drawing / scan</option>
+          </select>
+        </label>
+        <label>Detail
+          <select id="detail">
+            <option value="low">Low</option>
+            <option value="normal" selected>Normal</option>
+            <option value="high">High (small parts, slower)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Sharpen
+          <select id="enhance">
+            <option value="auto">Auto</option>
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label>AI model
+          <select id="model"></select>
+        </label>
+      </div>
+      <div class="row" id="boxRow">
+        <label>"Re-detect area" uses
+          <select id="boxMethod">
+            <option value="ai">AI, zoomed in</option>
+            <option value="edges">Edges + circles</option>
+          </select>
+        </label>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><b>2</b> Scale</h2>
+    <select id="scale"><option value="none">None (pixels)</option></select>
+    <div class="row" id="rowRow" hidden>
+      <label>Tick row (red dots on the image)
+        <select id="row"></select>
+      </label>
+    </div>
+    <div class="row" id="tickRow" hidden>
+      <label>Spacing of those ticks
+        <select id="tick">
+          <option value="1">1 mm</option>
+          <option value="0.5">0.5 mm</option>
+          <option value="1.5875">1/16 in</option>
+          <option value="0.79375">1/32 in</option>
+          <option value="3.175">1/8 in</option>
+        </select>
+      </label>
+    </div>
+    <p id="scaleInfo" class="muted small"></p>
+    <div id="rectForm" class="card" hidden>
+      <h3>Rectangle reference</h3>
+      <p class="muted small">Edge <b>W</b> runs from your 1st to 2nd corner. Drag the corner dots to fine-tune.</p>
+      <div class="row">
+        <label>W <input id="rectW" type="number" step="any" min="0"></label>
+        <label>H <input id="rectH" type="number" step="any" min="0"></label>
+        <span class="unitLbl">mm</span>
+      </div>
+      <div class="row">
+        <button id="rectSet" class="primary">Set scale</button>
+        <button id="rectClear">Remove</button>
+      </div>
+    </div>
+    <details id="tiltBox">
+      <summary>Tilt correction <span id="tiltBadge" class="badge" hidden></span></summary>
+      <p class="muted small" id="tiltNote">Photo taken at an angle? Select a round hole and press <b>It's a circle</b>, or dial it in until round things look round.</p>
+      <div class="slider">
+        <label>Tilt angle <output id="tiltDegOut">0°</output></label>
+        <input id="tiltDeg" type="range" min="0" max="75" step="0.5" value="0">
+      </div>
+      <div class="slider">
+        <label>Tilt direction <output id="tiltDirOut">0°</output></label>
+        <input id="tiltDir" type="range" min="0" max="179" step="1" value="0">
+      </div>
+      <button id="tiltReset">Reset tilt</button>
+    </details>
+  </section>
+
+  <section>
+    <h2><b>3</b> Measure</h2>
+    <div id="info" class="muted">Hover a shape to measure it.</div>
+    <button id="keepBtn" class="wide" hidden title="Draw this measurement on the image and include it in the download (K)">📌 Keep on image</button>
+    <div id="circleForm" class="card" hidden>
+      <h3>It's a circle</h3>
+      <p class="muted small">Looks oval because the photo is tilted? I'll work out the tilt from it and straighten the image.</p>
+      <div class="row">
+        <input id="circleD" type="number" step="any" min="0" placeholder="Known Ø (optional)">
+        <span class="unitLbl">mm</span>
+      </div>
+      <button id="circleSet" class="primary wide">Fix tilt from this circle</button>
+    </div>
+    <div id="refForm" class="card" hidden>
+      <h3>Use as reference</h3>
+      <div class="row">
+        <select id="refDim"></select>
+      </div>
+      <div class="row">
+        <input id="refVal" type="number" step="any" min="0" placeholder="Its real size">
+        <span class="unitLbl">mm</span>
+        <button id="refSet">Set scale</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="editSec">
+    <h2><b>4</b> Edit &amp; download</h2>
+    <div class="row">
+      <button id="rotL" title="Rotate 90° left">⟲ Left 90°</button>
+      <button id="rotR" title="Rotate 90° right">Right 90° ⟳</button>
+    </div>
+    <div class="row">
+      <button id="levelBtn" title="Click an edge or draw a line; the photo turns so it's level (H)">Straighten (H)</button>
+      <button id="cropBtn" title="Drag a box to crop (X)">Crop (X)</button>
+    </div>
+    <div class="slider">
+      <label>Rotation <output id="rotOut">0°</output></label>
+      <input id="rot" type="range" min="-180" max="180" step="0.1" value="0">
+    </div>
+    <div class="row">
+      <button id="rotReset">Reset rotation</button>
+      <button id="cropReset">Remove crop</button>
+    </div>
+    <div class="row pins">
+      <span class="muted small" id="pinCount"></span>
+      <button id="pinClear">Clear</button>
+    </div>
+    <div class="row dl">
+      <button id="dlDims" class="primary" title="The photo with your kept measurements drawn on it">Download with dimensions</button>
+      <button id="dlPhoto" title="The straightened / cropped photo, no drawings">Download photo only</button>
+    </div>
+  </section>
+
+  <section class="prefs">
+    <div class="seg" id="units">
+      <button data-u="mm" class="on">mm</button><button data-u="cm">cm</button><button data-u="in">in</button>
+    </div>
+    <div class="row">
+      <label><span id="snapLbl">Snap step (mm)</span>
+        <select id="snapStep">
+          <option value="0">Off</option>
+          <option value="0.1">0.1</option>
+          <option value="0.5">0.5</option>
+          <option value="1">1</option>
+          <option value="5">5</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="fitOn" checked> Basic shapes</label>
+      <label class="check"><input type="checkbox" id="outlines" checked> Outlines</label>
+    </div>
+    <p class="muted small"><a href="#" id="calLink">Calibrate screen for real size</a> <span id="calState"></span></p>
+  </section>
+</aside>
+
+<div id="calib" hidden>
+  <div class="dialog">
+    <h3>Calibrate this screen</h3>
+    <p class="muted small">So <b>Real size</b> is exact on this monitor. Do it once; it's remembered.</p>
+    <div class="seg" id="calTabs"><button data-p="card" class="on">With a card</button><button data-p="size">Screen size</button></div>
+    <div id="calCardPane">
+      <p class="small">Hold any bank / ID card flat on the screen, its corner in the outline's top-left corner. Drag the slider until the outline matches the card exactly.</p>
+      <div id="calCard"><span>85.60 × 53.98 mm</span></div>
+      <input id="calSlider" type="range" min="1.5" max="24" step="0.005">
+      <div class="row small"><button id="calMinus">−</button><span class="muted" id="calVal"></span><button id="calPlus">+</button></div>
+    </div>
+    <div id="calSizePane" hidden>
+      <label>Screen diagonal in inches (e.g. 24, 27, 15.6)
+        <input id="calDiag" type="number" step="0.1" min="5" max="120">
+      </label>
+      <p class="muted small" id="calRes"></p>
+      <div id="calBar"><span>this bar should be exactly 50 mm</span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="calSave" class="primary">Save</button><button id="calCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

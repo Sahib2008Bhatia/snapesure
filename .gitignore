@@ -1,0 +1,18 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# AI model weights (0.4–2.5 GB each; downloaded automatically on first use)
+models/*.pth
+models/*.part
+models/choice.txt
+
+# Runtime files
+server.pid
+server.log
+
+# Windows shortcuts contain absolute paths of this PC; make your own with make_shortcuts.ps1
+*.lnk
+server-*.pid
+_site/
