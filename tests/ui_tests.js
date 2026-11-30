@@ -247,7 +247,8 @@ S.sel = [findCircle(30.1).id]; renderPanel(); keepCurrent();
 setTool('crop'); const cw = pxGeom(findCircle(30.1)).c;
 ev('pointerdown', toScr([cw[0] - 300, cw[1] - 200])); ev('pointermove', toScr([cw[0] + 300, cw[1] + 200])); ev('pointerup', toScr([cw[0] + 300, cw[1] + 200]));
 ok('crop set', !!S.crop);
-exportImage(false); exportImage(true); await sleep(1200);
+exportImage(false); exportImage(true);
+for (let i = 0; i < 75 && saved.length < 2; i++) await sleep(200); // JPEG encoding takes a few seconds
 ok('two files downloaded', saved.length === 2, saved.map((f) => f.n).join(','));
 const bm = saved.length ? await createImageBitmap(saved[0].b) : null;
 ok('photo download = crop size', bm && Math.abs(bm.width - (S.crop[2] - S.crop[0])) <= 1, bm && bm.width);
